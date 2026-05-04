@@ -1,0 +1,658 @@
+STOCKIQ — DEVELOPER HANDBOOK
+Building StockIQ
+with Google Antigravity IDE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Step-by-step guide to using your SDLC documents + Agent prompts
+to build the full application using Antigravity's agents, artifacts, and browser automation
+April 2026
+7 Stages
+In this guide
+30+ Agent Prompts
+Ready to copy-paste
+4 SDLC Docs
+Your blueprints
+1 Application
+StockIQ, fully built
+How to Use This Guide
+You now have four SDLC documents that contain everything an AI agent needs to build StockIQ: the architecture, database schema, API design, component structure, sprint plan, and to-do checklists. This guide tells you exactly how to feed those documents into Google Antigravity's agents — in the right order, with the right prompts — to get a working application out the other side.
+Your SDLC Documents — What Each One Contains
+Doc 1 — SDLC Phases 1-3: Tech stack decisions, architecture diagram, DB schema (all 19 tables), API endpoints, UI screens, offline strategy, AI prompt architecture.
+Doc 2 — Phase 4 Implementation Plan: 14 sprints, 28 step groups, 200+ individual to-do items with exact acceptance criteria.
+(Phase 5 Testing Plan — to be created next, covers unit/integration/E2E tests.)
+⚠️  Read this before starting: Antigravity agents work best when given focused, single-responsibility tasks. Do NOT dump your entire SDLC document into one prompt. This guide breaks everything into correctly-sized agent tasks.
+The 7 Stages of This Guide
+Stage
+What You'll Do
+Antigravity Feature Used
+Time Estimate
+1
+Install & configure Antigravity correctly for StockIQ
+Setup + User Rules
+30 minutes
+2
+Create the project workspace and load your SDLC docs as context
+Workspace + @file context
+20 minutes
+3
+Scaffold the full monorepo (Phase A, Sprints 1–2)
+Agent Manager — Planning mode
+2–3 hours
+4
+Build core features sprint by sprint (Phases B–C)
+Agent Manager — parallel agents
+Days 3–16
+5
+Build the AI engine features (Phase D)
+Agent + Browser subagent
+Days 17–22
+6
+Build the Deal Finder scraper (Phase E)
+Agent + Terminal execution
+Days 23–24
+7
+Testing, debugging and deployment
+Browser subagent + Terminal
+Days 25–28
+STAGE 1
+Install & Configure Antigravity for StockIQ
+STEP
+1
+Download and Install Antigravity
+Go to antigravity.google/download and download the version for your OS (Windows, Mac, or Linux). Run the installer.
+• When asked for setup flow — choose Fresh Start (unless you already have VS Code settings you want to import)
+• When asked for Editor theme — choose Dark (easier on the eyes for long coding sessions)
+• When asked how to use the agent — choose Review-driven development — this makes the agent ask you before executing risky actions
+⚠️  Do NOT choose Agent-driven development for a project of this size. You want to review plans before the agent runs 50 terminal commands automatically.
+Sign in with your personal Gmail account. This gives you free access to Gemini 3 Pro with generous rate limits.
+STEP
+2
+Install the Antigravity Chrome Extension
+Antigravity's browser automation (needed for Stage 5 — AI testing and Stage 6 — scraper work) requires a Chrome extension.
+• Start a new conversation in Agent Manager
+• Type: go to antigravity.google
+• Antigravity will prompt you to install the Chrome extension — follow the on-screen instructions
+• Once installed, the agent can open URLs, click buttons, read page content, and take screenshots autonomously
+⚠️  Set the JavaScript Execution policy to Request Review — not Always Proceed. This gives you control over what the browser agent runs, especially important when testing your own app later.
+STEP
+3
+Configure Your Global User Rules
+Antigravity has a User Rules system — a persistent instruction set that every agent reads before starting any task. This is where you encode your project standards so you never have to repeat them.
+Open User Settings: Ctrl+, (Windows/Linux) or Cmd+, (Mac). Find the section called User Rules or Agent Instructions. Paste the following:
+# StockIQ Global Agent Rules
+## Project Context
+You are building StockIQ — a bilingual (French/English) AI-powered inventory
+management PWA for medium businesses in Cameroon.
+## Tech Stack (STRICT - do not deviate)
+- Frontend: React + TypeScript + Vite + Tailwind CSS + shadcn/ui
+- Backend: Node.js + Express + TypeScript
+- Database: PostgreSQL (use parameterised queries ALWAYS - never string concat)
+- ORM/Migrations: node-postgres with raw SQL migrations
+- Auth: JWT (access 15min) + refresh tokens (7 days) + bcryptjs
+- Offline: IndexedDB (idb library) + Background Sync API
+- AI: Anthropic Claude API (backend only - NEVER expose API key to frontend)
+- i18n: react-i18next with /locales/en/ and /locales/fr/
+- Monorepo: pnpm workspaces — /apps/web, /apps/api, /packages/shared
+## Code Standards
+- TypeScript strict mode ON — no 'any' types
+- All currency in XAF (CFA Franc) format
+- Every UI string must have both en and fr translation keys
+- Zod validation on ALL API inputs
+- Write tests alongside feature code (Vitest for frontend, Jest for backend)
+- Never commit secrets — use .env files, check .gitignore before file creation
+## Agent Behaviour
+- Always ask for review before running database migrations
+- Always ask for review before git commits
+- Run 'pnpm install' not 'npm install'
+- After creating any file, confirm it compiles without TypeScript errors
+- When stuck, explain what you tried before asking for direction
+STEP
+4
+Select the Right Model for Each Task
+Antigravity supports three models. Choose strategically:
+Task Type
+Recommended Model
+Why
+Architecture planning, complex feature design
+Gemini 3 Pro (Planning mode)
+Best reasoning, produces thorough task plans
+Writing boilerplate code, config files, migrations
+Gemini 3 Pro (Fast mode)
+Faster, less token-heavy for routine code
+AI feature prompts, Claude API integration code
+Claude Sonnet 4.5 or 4.6
+Claude understands its own API best
+Debugging complex errors, security review
+Gemini 3 Pro (Planning mode)
+Needs deep reasoning
+Simple edits, renaming, small fixes
+Gemini 3 Flash (Fast mode)
+Fastest, cheapest for trivial tasks
+💡  Antigravity has rate limits on Gemini 3 Pro. Save it for complex tasks. Use Fast mode for code generation sprints to preserve your quota.
+STAGE 2
+Create the Workspace & Load Your SDLC Documents
+STEP
+5
+Create Your Project Workspace
+In Agent Manager, click Workspaces, then Open Folder. Create a new empty folder on your computer called stockiq. This is your project root. All generated code will live here.
+# Create your project folder (do this in your terminal first)
+mkdir ~/stockiq
+cd ~/stockiq
+Then select ~/stockiq as your workspace in Antigravity. You will now see it listed in the Workspaces panel.
+STEP
+6
+Load Your SDLC Documents as Agent Context
+This is the critical step most people skip. Antigravity lets you attach files to a conversation using the @ symbol. Your SDLC docs are the agent's blueprint — load them before any task.
+Place both downloaded SDLC Word documents into your stockiq folder:
+~/stockiq/
+  StockIQ_SDLC_Plan.docx          ← Phases 1-3 document
+  StockIQ_Phase4_Implementation_Plan.docx  ← Phase 4 document
+In every Agent Manager conversation, begin by referencing these files:
+# Type @ in the prompt box and select the files:
+@StockIQ_SDLC_Plan.docx
+@StockIQ_Phase4_Implementation_Plan.docx
+✅  Antigravity supports PDF and DOCX files as context via the @ mention system. The agent will read the documents and use them as authoritative reference throughout the task. Always mention both files at the start of a new conversation.
+STEP
+7
+Create a Project Knowledge Base Entry
+Antigravity has a Knowledge Base that persists across sessions. Add a project summary so every future agent starts with context even without the documents.
+In Agent Manager, find the Knowledge Base or Memory section. Add the following entry:
+Project: StockIQ
+Type: AI-powered inventory management PWA
+Market: Cameroon, medium businesses (10-100 staff)
+Stack: React/TS/Vite PWA + Node/Express/TS API + PostgreSQL + Redis
+Monorepo: pnpm workspaces (/apps/web, /apps/api, /packages/shared)
+Special requirements:
+  - Bilingual FR/EN (react-i18next)
+  - Offline-first (IndexedDB + Background Sync)
+  - Partial offline: core features work offline, AI/Scraper need internet
+  - Payment methods: Cash, MTN MoMo, Orange Money, Bank Transfer (XAF)
+  - AI via Claude API (backend only)
+  - Web scraper via Puppeteer for Deal Finder feature
+SDLC docs are in workspace root. Reference them with @filename for detail.
+STAGE 3
+Scaffold the Monorepo — Sprints 1 & 2
+This stage follows Phase A (Sprints 1–2) from your Implementation Plan exactly. You will spawn separate agents for frontend and backend scaffolding — Antigravity's multi-agent system is perfect for this.
+STEP
+8
+Spawn Agent 1 — Monorepo & Repository Setup
+In Agent Manager, click Start Conversation. Select your stockiq workspace. Set mode to Planning. Use Gemini 3 Pro.
+Load your documents and send this prompt:
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 1 — Monorepo Scaffold
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+You are setting up the StockIQ monorepo from scratch.
+Follow the tech stack and folder structure from the SDLC documents exactly.
+Task: Complete Step 1 (Repository & Monorepo Setup) from Sprint S1.
+Specifically:
+1. Initialise a pnpm workspace monorepo with packages:
+   - apps/web (React + TypeScript + Vite)
+   - apps/api (Node.js + Express + TypeScript)
+   - packages/shared (shared types and enums)
+2. Create root package.json, pnpm-workspace.yaml, .gitignore, .npmrc
+3. Create tsconfig.json files for each package with strict mode ON
+4. Create packages/shared/src/index.ts with the following types:
+   - UserRole enum: owner, manager, staff, accountant
+   - PaymentMethod enum: cash, momo_mtn, momo_orange, bank_transfer
+   - StockMovementType enum: in, out, adjust, return
+   - Language enum: en, fr
+   - ApiResponse<T> interface
+   - PaginatedResponse<T> interface
+5. Initialise git repo, create main and develop branches
+6. Create CONTRIBUTING.md with branch naming convention
+Stop and request review before running any terminal commands.
+Show me the full plan first.
+⚠️  When the agent shows its plan, review it carefully. Check that it matches Section 3.5 (Folder Structure) in the Phase 4 doc. Approve only when you are satisfied.
+STEP
+9
+Spawn Agent 2 (Parallel) — Frontend PWA Scaffold
+While Agent 1 is running, open a NEW conversation in Agent Manager (click Start Conversation again). This runs in parallel — Antigravity's killer feature.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 1 — Frontend PWA Setup
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Complete Step 2 (Frontend Scaffold) from Sprint S1 of the Implementation Plan.
+The monorepo shell already exists at ~/stockiq/apps/web.
+Set up the React PWA in apps/web:
+1. Configure Vite + React + TypeScript (already scaffolded)
+2. Install and configure Tailwind CSS v3
+3. Install shadcn/ui — add these components: Button, Input, Card,
+   Dialog, Table, Badge, Tabs, Select, Dropdown
+4. Install react-router-dom v6, set up routes for:
+   /, /login, /dashboard, /inventory, /inventory/:id,
+   /sales, /sales/new, /finance, /ai, /deals, /settings
+5. Install react-i18next. Create:
+   - src/locales/en/translation.json with placeholder keys
+   - src/locales/fr/translation.json with placeholder keys
+   Key groups needed: nav, auth, inventory, sales, finance, ai, deals, common
+6. Add a LanguageToggle component in the navbar (FR / EN switch)
+7. Configure vite-plugin-pwa:
+   - name: StockIQ, short_name: StockIQ
+   - display: standalone, theme_color: #1E3A5F
+8. Set up service worker with Workbox (cache: app shell + static assets)
+9. Create src/lib/db.ts — IndexedDB wrapper using the 'idb' library
+   with stores: pendingSales, pendingExpenses, cachedProducts
+10. Create OfflineBanner component — shows when navigator.onLine is false
+11. Run build and confirm PWA manifest is valid
+Confirm TypeScript compiles with zero errors before finishing.
+STEP
+10
+Spawn Agent 3 (Parallel) — Backend API Scaffold
+Open a third conversation. Run simultaneously with Agents 1 and 2.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 1 — Backend API Scaffold
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Complete Step 3 (Backend Scaffold) from Sprint S1.
+Working in apps/api.
+1. Set up Express + TypeScript with this structure:
+   src/routes/, src/controllers/, src/services/,
+   src/models/, src/middleware/, src/lib/, src/jobs/
+2. Install: express, cors, helmet, morgan, dotenv, zod, winston
+3. Create base Express app with:
+   - JSON body parser
+   - CORS (allow http://localhost:5173 in dev)
+   - Helmet security headers
+   - Morgan HTTP request logger
+4. Create src/lib/env.ts — Zod schema validating all env vars.
+   Required vars: DATABASE_URL, JWT_SECRET, JWT_REFRESH_SECRET,
+   REDIS_URL, ANTHROPIC_API_KEY, NODE_ENV, PORT
+   App must exit with a clear error if any are missing.
+5. Create src/lib/db.ts — PostgreSQL pool using 'pg' library.
+   Log 'Database connected' on success, exit on failure.
+6. Create src/lib/logger.ts — Winston logger.
+   Dev: pretty console output. Prod: JSON to file.
+7. GET /health endpoint returning { status: ok, timestamp, version }
+8. Set up nodemon + ts-node for hot reload
+9. Create .env.example with all required variables (no real values)
+Confirm: curl http://localhost:3000/health returns 200.
+STEP
+11
+Sprint 2 — CI/CD, Database & Auth (Sequential)
+After Sprint 1 agents complete and you've reviewed their output, start Sprint 2. These must run in order because CI/CD must be set up before DB, and DB must exist before auth.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 2 — CI/CD Pipeline
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Complete Step 5 (CI/CD Pipeline) from Sprint S2.
+Create GitHub Actions workflows:
+1. .github/workflows/ci.yml — trigger on push to develop and all PRs
+   Jobs: lint (ESLint), typecheck (tsc --noEmit), test (Vitest + Jest), build
+2. .github/workflows/deploy-staging.yml — trigger on merge to staging
+   Deploy API to Railway, frontend to Vercel
+3. Add README.md with CI status badge
+4. List all GitHub Actions secrets needed (I will add them manually):
+   DATABASE_URL, JWT_SECRET, RAILWAY_TOKEN, VERCEL_TOKEN, SENTRY_DSN
+Do not add real secret values — use placeholder text in workflow files.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 2 — Database Migrations
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Complete Step 6 (Database Setup) from Sprint S2.
+Write SQL migration files in apps/api/migrations/:
+001_businesses.sql, 002_users.sql, 003_audit_logs.sql, 004_refresh_tokens.sql
+Use EXACTLY the schema from Section 3.2 of the SDLC Plan document.
+Each migration file must be idempotent (use CREATE TABLE IF NOT EXISTS).
+Include all indexes specified in the Implementation Plan Step 6.
+Also create:
+- apps/api/src/lib/migrate.ts — runs all migrations in order
+- apps/api/seeds/dev.ts — creates 1 test business + owner/manager/staff users
+- npm scripts: db:migrate, db:seed, db:reset
+REQUEST REVIEW before running any database commands.
+Show me the migration SQL before executing.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 2 — Authentication Module
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Complete Step 7 (Authentication Module) from Sprint S2.
+Build the full auth system. Requirements:
+- POST /api/auth/register — create business + owner user in a transaction
+- POST /api/auth/login — return { accessToken (15min JWT), refreshToken (7d) }
+- POST /api/auth/refresh — validate refresh token, return new access token
+- POST /api/auth/logout — invalidate refresh token
+- GET /api/auth/me — return current user (requires auth)
+- authenticateJWT middleware — verify token, attach user to req.user
+- authoriseRole(...roles) middleware — check req.user.role
+Password hashing: bcryptjs, saltRounds: 12
+Input validation: Zod schemas for all request bodies
+Tests: write Jest tests for register, login wrong password, protected route
+Frontend tasks:
+- /login page: email + password form, calls /api/auth/login
+- AuthContext: React Context storing user state + login/logout actions
+- ProtectedRoute wrapper component — redirects to /login if no session
+- Store accessToken in memory only (NOT localStorage). Use httpOnly cookie
+  for refresh token.
+Test the full flow end-to-end before marking complete.
+STAGE 4
+Build Core Features — Sprints 3 to 8 (Phases B & C)
+From Sprint 3 onwards, you follow a repeatable pattern for every sprint. Each sprint maps directly to a step group in your Phase 4 Implementation Plan document. Here is the pattern, then the specific prompts for each sprint.
+The Repeatable Sprint Pattern — Use This Every Sprint
+1. Open a new Agent Manager conversation for each major module (backend vs frontend).
+2. Always start with @StockIQ_Phase4_Implementation_Plan.docx and name the exact Step number.
+3. Set mode to Planning for the first task of each sprint, Fast for follow-up tasks.
+4. Use the Browser subagent to visually verify the UI after each frontend sprint.
+5. At sprint end: open Editor View, review all generated files, leave inline comments on anything wrong.
+6. Use the Artifacts panel to see the agent's implementation plan — comment on it to steer changes.
+STEP
+12
+Sprint 3 — Inventory Backend (Steps 8 & 9)
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 3A — Inventory Database Migrations
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 8 (Inventory DB) from Sprint S3.
+Write migrations 005 through 009 exactly as specified in the Implementation Plan.
+Tables: categories, suppliers, products, stock_levels, stock_movements
+Include all indexes listed in Step 8.
+Run migrations on local DB only. Request review first.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 3B — Inventory API
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 9 (Inventory API Endpoints) from Sprint S3.
+Build ALL endpoints listed in Step 9 of the Implementation Plan.
+Each endpoint must:
+- Validate input with Zod
+- Scope queries to req.user.business_id (never expose other businesses' data)
+- Write to audit_log on any create/update/delete
+- Return PaginatedResponse<T> for list endpoints
+Write integration tests for every endpoint (happy path + 400/401/403 cases).
+All tests must pass before this task is complete.
+STEP
+13
+Sprint 4 — Inventory Frontend (Step 10)
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 4 — Inventory UI
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 10 (Inventory UI Screens) from Sprint S4.
+Build all screens listed in Step 10. Design requirements:
+- Mobile-first layout (test at 375px viewport width)
+- All text must use translation keys from react-i18next (no hardcoded strings)
+- Use shadcn/ui components as base — customise with Tailwind
+- Stock quantity color coding: green (above reorder), amber (at reorder), red (below reorder)
+- Barcode scanner: use html5-qrcode library — scan into product search field
+After building, use your Browser subagent to:
+1. Open http://localhost:5173/inventory
+2. Take a screenshot
+3. Toggle language to French — confirm all labels change
+4. Simulate mobile width — confirm layout is usable
+Report what you see and fix any issues found.
+STEP
+14
+Sprint 5 — POS & Offline Sales (Steps 11–13)
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 5 — POS & Offline Engine
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Steps 11, 12, and 13 from Sprint S5 (Sales DB, Sales API, POS Frontend).
+Priority order: migrations first, then API, then UI.
+Critical offline requirements (from SDLC Phase 3 Section 3.6):
+- When offline: save sale to IndexedDB with status pending_sync + offline_id (UUID v4)
+- Show red 'Offline Mode' banner on POS screen
+- On reconnect (window online event): batch-sync via POST /api/sync/offline-batch
+- Server: use offline_id to deduplicate (INSERT ... ON CONFLICT DO NOTHING)
+- After sync: show toast 'X sales synced successfully'
+Payment method selector must show all 4 options:
+Cash / MTN Mobile Money / Orange Money / Bank Transfer
+Test the offline flow:
+1. Open POS in browser
+2. Open DevTools > Network > set to Offline
+3. Record 2 sales
+4. Set Network back to Online
+5. Confirm both sales appear in /api/sales and stock levels decremented
+STEP
+15
+Sprints 6–8 — Finance, Dashboard & User Management
+Use the same pattern. Each sprint gets its own Agent Manager conversation with the relevant Step numbers referenced:
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 6 — Finance Module
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Steps 14, 15, 16 from Sprint S6 (Finance DB, Finance API, Finance UI).
+Key calculation: Net Profit = Revenue - COGS - Expenses
+COGS must use cost_price from stock_movements, not sell_price.
+Export to PDF: use pdfmake library on the backend.
+Export to Excel: use SheetJS (xlsx) on the frontend.
+All currency amounts display in XAF format.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 7 — Dashboard & Notifications
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 17 from Sprint S7 (Dashboard & Alerts).
+Use Recharts library for all charts.
+Dashboard must load in under 3 seconds on simulated 3G.
+Use Browser subagent to open the dashboard and measure load time.
+Notification polling: GET /api/notifications every 60 seconds (simple setInterval).
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 8 — User Management & RBAC
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 18 from Sprint S8 (User Management).
+RBAC enforcement: add authoriseRole middleware to EVERY route that needs it.
+After implementing, write a test that confirms:
+- Staff cannot GET /api/finance/pnl (expect 403)
+- Manager cannot PUT /api/users/:id/role (expect 403)
+- Owner can do both (expect 200)
+STAGE 5
+Build the AI Engine — Sprints 9 to 11 (Phase D)
+💡  Switch to Claude Sonnet 4.5 or 4.6 as your model for AI feature work. Claude understands its own API patterns far better than any other model and will write more reliable prompt engineering code.
+STEP
+16
+Sprint 9 — AI Infrastructure & Customer Behavior Feature
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 9A — AI Service Infrastructure
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 19 (AI Service Infrastructure) from Sprint S9.
+Model to use for this task: Claude Sonnet
+Build the AI service layer:
+1. Install @anthropic-ai/sdk in apps/api
+2. Create src/services/ai.service.ts — wrapper with retry (3 attempts,
+   exponential backoff) and 30s timeout
+3. Migration 015: ai_insights table (see Step 19 in Implementation Plan)
+4. Caching logic: before any AI call, check ai_insights for non-expired result
+   of same type + business_id. Cache hits never call the API.
+5. Rate limiting: max 10 AI requests per business per day (track in Redis)
+6. Data aggregation service: src/services/data-aggregator.service.ts
+   This pre-processes raw DB data into compact JSON BEFORE sending to Claude.
+   This is critical for cost control.
+7. BullMQ job queue for async AI jobs (so HTTP requests don't time out)
+8. GET /api/ai/status — returns queue status and last insight timestamps
+CRITICAL: The ANTHROPIC_API_KEY must NEVER appear in any frontend code.
+All AI calls go through the backend API.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 9B — AI Feature 1: Customer Behavior Prediction
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 20 (AI Feature 1 — Customer Behavior) from Sprint S9.
+Build the behavior prediction feature using the AI prompt architecture
+described in Section 3.5 of the SDLC Plan.
+The prompt must request JSON output with these exact fields:
+{ top_products[], peak_days[], peak_hours[],
+  buying_patterns[], trend_observations[] }
+The data aggregator must pre-process last 90 days of sales data.
+Cache results for 7 days (insights dont change daily).
+Frontend: Build the Predictions tab on /ai page.
+After building, use Browser subagent to open /ai, take a screenshot,
+and describe what you see. Fix any layout issues on mobile.
+STEP
+17
+Sprint 10 — AI Strategy & Stock Intelligence
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 10 — AI Features 2 & 3
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Steps 21 and 22 from Sprint S10.
+Feature 2 (Strategy & Pricing):
+- Identify slow-moving stock (< 3 units sold in 30 days)
+- Identify margin per product: (sell_price - cost_price) / sell_price
+- Claude output must include pricing_suggestions[], promotion_ideas[], bundle_suggestions[]
+- 'Mark as Implemented' button writes to strategy_actions table
+Feature 3 (Stock Intelligence):
+- Calculate days_until_stockout = current_stock / avg_daily_sales_velocity
+- Dead stock = zero sales in 60+ days
+- Claude output: reorder_now[], dead_stock[], overstock[]
+- Cache expires every 24 hours (stock changes more frequently)
+Both features: bilingual output (request both FR and EN in one API call)
+STEP
+18
+Sprint 11 — Monthly Report Auto-Generator
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 11 — Monthly Report Engine
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 23 (Monthly Report Engine) from Sprint S11.
+This is the most complex AI feature. Build in this order:
+1. Migration 016: monthly_reports table
+2. Data aggregator for monthly report: collect all metrics listed in Step 23
+3. Prompt strategy: ONE API call requesting BOTH French and English output.
+   JSON format: { executive_summary_en, executive_summary_fr,
+   key_wins_en[], key_wins_fr[], concerns_en[], concerns_fr[],
+   recommendations_en[], recommendations_fr[] }
+4. POST /api/reports/generate/:year/:month
+5. GET /api/reports/:year/:month (auto-generate if missing)
+6. Cron job: node-cron, runs 1st of each month at 06:00 Africa/Douala timezone
+7. PDF generation using @react-pdf/renderer — branded header, both languages
+8. Frontend: Monthly Report tab with report list, rendered content, Download PDF button
+9. Notification: when report ready, create notifications for owner + manager users
+Test: manually call POST /api/reports/generate/2026/4 with seeded data.
+Verify both language outputs are present and sensible.
+Verify PDF downloads and opens correctly.
+STAGE 6
+Build the Deal Finder Scraper — Sprint 12 (Phase E)
+⚠️  Switch Terminal Execution policy to Request Review for this sprint. The Puppeteer scraper agent will try to install Chrome, run headless browsers, and make outbound HTTP requests. Review each action before approving.
+STEP
+19
+Sprint 12 — Web Scraper & Deal Finder
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 12 — Scraper Backend
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Steps 24 and 25 (Scraper Service + Deal Finder UI) from Sprint S12.
+Architecture requirements:
+- Puppeteer must run in a SEPARATE worker process from the main API.
+  Heavy scraping cannot block HTTP request handling.
+- Use BullMQ to queue scrape jobs. Worker picks up jobs asynchronously.
+- POST /api/scraper/search — creates job, returns job_id immediately
+- GET /api/scraper/jobs/:jobId — poll for status + results
+Scraping targets (in priority order):
+1. Google Shopping search results for the query
+2. Jumia Cameroon (jumia.cm) search results
+Respectful scraping rules (MUST implement):
+- Random delay 1500-3500ms between page requests
+- Realistic user-agent string (Chrome on Windows)
+- If a site returns 429 or blocks us: log it, mark job as partial_success,
+  return whatever results we got from other sources
+- Never retry a blocked domain more than once per job
+Watchlist cron: every 24 hours, re-scrape watchlist items.
+Alert notification if price <= target_price.
+Frontend: /deals page as described in Step 25.
+Show 'Requires Internet Connection' if navigator.onLine is false.
+STAGE 7
+Testing, Security & Deployment — Sprints 13 & 14
+STEP
+20
+Sprint 13 — Performance & Security Hardening
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 13A — Lighthouse Performance Audit
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 26 (Performance Optimisation) from Sprint S13.
+Use your Browser subagent to:
+1. Open http://localhost:5173/dashboard
+2. Run a Lighthouse audit (in DevTools > Lighthouse)
+3. Take a screenshot of the results
+4. Report the scores for Performance, Accessibility, PWA
+Then implement these improvements (from Step 26 in the Implementation Plan):
+- React.lazy + Suspense for all route-level components
+- Install TanStack Query (react-query) — replace all raw useEffect fetches
+- Run vite-bundle-visualizer and identify the top 3 largest chunks
+- Add Redis caching to GET /api/inventory/products (TTL 5 min)
+- Add Redis caching to GET /api/finance/pnl (TTL 5 min, invalidate on write)
+Re-run Lighthouse after changes. Target: Performance >= 85.
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 13B — Security Audit
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 27 (Security Hardening) from Sprint S13.
+Run through the complete security checklist in Step 27. For each item:
+- Implement the fix
+- Write a test that proves it is fixed
+Critical items to prioritise:
+1. Multi-tenant isolation: write a test that creates 2 businesses and confirms
+   business A cannot read any data from business B via any API endpoint
+2. SQL injection: search codebase for any string concatenation in SQL queries.
+   ALL queries must use parameterised statements ($1, $2 etc.)
+3. Account lockout: after 5 failed logins, block for 15 minutes (Redis counter)
+4. Rate limiting: 5 requests/minute on /api/auth/* endpoints
+Produce a SECURITY.md report listing: what was checked, what was fixed,
+and any known limitations.
+STEP
+21
+Sprint 14 — UAT & Production Deployment
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 14A — UAT Test Script Generation
+@StockIQ_SDLC_Plan.docx @StockIQ_Phase4_Implementation_Plan.docx
+Task: Help me prepare for UAT (Step 28 from Sprint S14).
+Generate a bilingual UAT test script (French + English, side by side) as a
+Markdown file covering all 5 UAT scenario sets from the Implementation Plan:
+- Set A: Inventory (10 test scenarios)
+- Set B: POS offline flow (8 scenarios)
+- Set C: Finance & reports (7 scenarios)
+- Set D: AI features (7 scenarios)
+- Set E: Deal Finder (5 scenarios)
+Each scenario should have: Scenario ID, Steps to execute, Expected result,
+Pass/Fail checkbox, Notes field.
+Save as docs/UAT_Test_Script_EN_FR.md
+💬  ANTIGRAVITY AGENT PROMPT — Sprint 14B — Production Deployment
+@StockIQ_Phase4_Implementation_Plan.docx
+Task: Step 29 (Production Deployment) from Sprint S14.
+Guide me through deploying StockIQ to production.
+I am using Railway for the API and Vercel for the frontend.
+Generate:
+1. railway.toml configuration file for the API deployment
+2. vercel.json configuration file for the frontend
+3. A deployment checklist in docs/DEPLOY.md covering all items from Step 29
+4. A database migration script that can be run safely on the production DB
+   (idempotent, with rollback instructions)
+List every environment variable I need to set in Railway and Vercel.
+Do not include actual secret values — show the variable name and a description.
+Run the CI/CD pipeline and confirm staging deploy succeeds before
+I manually approve the production deploy.
+Pro Tips for Working with Antigravity Agents
+When the Agent Gets Stuck or Goes Off-Track
+• Use inline comments in the Editor View — select the wrong code, leave a Google-Docs-style comment explaining what is wrong. The agent reads these and corrects course without you re-explaining the whole task.
+• If an agent produces completely wrong output, check the Artifacts panel — the agent's implementation plan may have misread the SDLC document. Comment on the artifact directly to correct the misunderstanding before it writes more code.
+• Never say 'try again' without context. Always explain what was wrong and what the correct behaviour should be.
+Managing Agent Quota Efficiently
+• Antigravity's free Gemini 3 Pro quota is generous but not unlimited. Track usage in Agent Manager.
+• Batch related small tasks into one prompt — asking the agent to create 5 migration files in one conversation is much more quota-efficient than 5 separate conversations.
+• Use Fast mode for code generation and file creation. Reserve Planning mode for architecture decisions, debugging complex errors, and security reviews.
+• AI feature work (Stage 5) is quota-heavy — spread Sprints 9–11 across multiple days.
+Using the Browser Subagent Effectively
+• After every frontend sprint, start a conversation and ask the browser agent to visually review the screen. It will take screenshots and describe what it sees — this is faster than manual testing for obvious layout issues.
+• Tell the browser agent to toggle the language to French and take a screenshot — instantly catches missing translation keys.
+• Tell the browser agent to resize to 375px width to simulate a mobile screen.
+• For the offline test: tell the agent to open DevTools, set Network to Offline, perform the action, restore network, and verify the result — it can do all of this autonomously.
+Keeping Context Fresh in Long Conversations
+• Antigravity agents lose context quality after very long conversations. If a conversation exceeds 30 back-and-forth messages, start a fresh one and re-attach your SDLC documents.
+• At the start of each new sprint conversation, paste a one-paragraph summary of what was built in the previous sprint — this gives the agent relevant context without re-reading everything.
+• The Knowledge Base persists automatically — the agent learns from your corrections and project patterns over time.
+Parallel Agent Strategy (The Power Move)
+Here is the optimal parallel agent strategy for maximum speed:
+Agent 1 (Running)
+Agent 2 (Running in parallel)
+You (Reviewing)
+Writing backend API endpoints
+Writing frontend UI for previous sprint's API
+Reviewing Agent 3's migration SQL
+Running tests on completed module
+Writing next sprint's database migrations
+Commenting on Agent 1's artifact
+Generating monthly report PDF
+Building Deal Finder UI
+Approving Agent 2's terminal commands
+⚠️  Never run more than 3 agents in parallel on a solo project. With 3+ agents, context switching overhead for YOUR review work becomes the bottleneck — not the agents.
+Quick Reference — SDLC Docs to Agent Tasks
+SDLC Document Section
+Agent Task
+Stage in This Guide
+SDLC Plan — Section 1.6 Tech Stack
+User Rules configuration
+Stage 1, Step 3
+SDLC Plan — Section 3.1 Architecture
+Backend scaffold + folder structure
+Stage 3, Steps 8-10
+SDLC Plan — Section 3.2 Database Tables
+All migration files (001-019)
+Stages 3-6
+SDLC Plan — Section 3.3 API Endpoints
+All API route implementations
+Stages 3-6
+SDLC Plan — Section 3.4 UI Screens
+All frontend page builds
+Stages 3-5
+SDLC Plan — Section 3.5 AI Prompts
+AI service + prompt builders
+Stage 5
+SDLC Plan — Section 3.6 Offline Architecture
+IndexedDB + sync engine
+Stage 3
+Phase 4 Plan — Steps 1-7 (S1-S2)
+Scaffold + CI/CD + Auth
+Stage 3
+Phase 4 Plan — Steps 8-13 (S3-S5)
+Inventory + POS + Offline
+Stage 4
+Phase 4 Plan — Steps 14-18 (S6-S8)
+Finance + Dashboard + RBAC
+Stage 4
+Phase 4 Plan — Steps 19-23 (S9-S11)
+AI Engine + Monthly Reports
+Stage 5
+Phase 4 Plan — Steps 24-25 (S12)
+Deal Finder Scraper
+Stage 6
+Phase 4 Plan — Steps 26-29 (S13-S14)
+Security + UAT + Deploy
+Stage 7
