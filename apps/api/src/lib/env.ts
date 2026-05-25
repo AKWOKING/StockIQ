@@ -10,7 +10,7 @@ const envSchema = z.object({
   REDIS_URL: z.string().url(),
   ANTHROPIC_API_KEY: z.string().min(1),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.string().transform((val) => parseInt(val, 10)).default('3000'),
+  PORT: z.coerce.number().default(3000),
 });
 
 const parsed = envSchema.safeParse(process.env);

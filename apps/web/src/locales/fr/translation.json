@@ -1,36 +1,10 @@
 {
-  "nav": {
-    "dashboard": "Tableau de bord",
-    "inventory": "Inventaire",
-    "sales": "Ventes",
-    "finance": "Finance",
-    "ai": "Assistant IA",
-    "deals": "Offres",
-    "settings": "Paramètres"
-  },
-  "auth": {
-    "login": "Connexion",
-    "logout": "Déconnexion"
-  },
-  "inventory": {
-    "title": "Inventaire"
-  },
-  "sales": {
-    "title": "Ventes",
-    "new": "Nouvelle vente"
-  },
-  "finance": {
-    "title": "Finance"
-  },
-  "ai": {
-    "title": "Assistant IA"
-  },
-  "deals": {
-    "title": "Offres"
-  },
-  "common": {
-    "save": "Enregistrer",
-    "cancel": "Annuler",
-    "loading": "Chargement..."
-  }
+  "nav": {},
+  "auth": {},
+  "inventory": {},
+  "sales": {},
+  "finance": {},
+  "ai": {},
+  "deals": {},
+  "common": {}
 }

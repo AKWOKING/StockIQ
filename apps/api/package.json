@@ -2,10 +2,15 @@
   "name": "@stockiq/api",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "nodemon --watch src --exec ts-node src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "migrate": "node --import tsx src/migrate.ts",
+    "migrate:up": "node --import tsx src/migrate.ts up",
+    "migrate:down": "node --import tsx src/migrate.ts down",
+    "migrate:status": "node --import tsx src/migrate.ts status"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -15,7 +20,8 @@
     "morgan": "^1.10.1",
     "pg": "^8.20.0",
     "winston": "^3.19.0",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "tsx": "^4.0.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

@@ -1,25 +1,27 @@
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
+import i18n from "i18next";
+import { initReactI18next } from "react-i18next";
+import LanguageDetector from "i18next-browser-languagedetector";
 
-import enTranslations from './locales/en/translation.json';
-import frTranslations from './locales/fr/translation.json';
+import translationEN from "./locales/en/translation.json";
+import translationFR from "./locales/fr/translation.json";
+
+const resources = {
+  en: {
+    translation: translationEN,
+  },
+  fr: {
+    translation: translationFR,
+  },
+};
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources: {
-      en: {
-        translation: enTranslations,
-      },
-      fr: {
-        translation: frTranslations,
-      },
-    },
-    fallbackLng: 'en',
+    resources,
+    fallbackLng: "en",
     interpolation: {
-      escapeValue: false,
+      escapeValue: false, // react already safes from xss
     },
   });
 

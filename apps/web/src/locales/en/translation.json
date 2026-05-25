@@ -1,36 +1,10 @@
 {
-  "nav": {
-    "dashboard": "Dashboard",
-    "inventory": "Inventory",
-    "sales": "Sales",
-    "finance": "Finance",
-    "ai": "AI Assistant",
-    "deals": "Deals",
-    "settings": "Settings"
-  },
-  "auth": {
-    "login": "Login",
-    "logout": "Logout"
-  },
-  "inventory": {
-    "title": "Inventory"
-  },
-  "sales": {
-    "title": "Sales",
-    "new": "New Sale"
-  },
-  "finance": {
-    "title": "Finance"
-  },
-  "ai": {
-    "title": "AI Assistant"
-  },
-  "deals": {
-    "title": "Deals"
-  },
-  "common": {
-    "save": "Save",
-    "cancel": "Cancel",
-    "loading": "Loading..."
-  }
+  "nav": {},
+  "auth": {},
+  "inventory": {},
+  "sales": {},
+  "finance": {},
+  "ai": {},
+  "deals": {},
+  "common": {}
 }
