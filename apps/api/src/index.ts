@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './lib/env.js';
 import logger from './lib/logger.js';
+import productRoutes from './routes/productRoutes.js';
 import './lib/db'; // Initialize DB connection
 
 const app = express();
@@ -26,6 +27,9 @@ app.get('/health', (_req: Request, res: Response) => {
     version: process.env.npm_package_version || '1.0.0',
   });
 });
+
+// Product routes
+app.use('/api/products', productRoutes);
 
 // Start Server
 app.listen(env.PORT, () => {
