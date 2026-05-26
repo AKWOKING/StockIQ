@@ -8,9 +8,9 @@
  * @template TEntity - The entity type this repository manages
  */
 import { QueryResult, QueryResultRow } from 'pg';
-import pool from '../lib/db';
-import { getContext, getContextOrUndefined } from '../lib/tenantContext';
-import logger from '../lib/logger';
+import pool from '../lib/db.js';
+import { getContext, getContextOrUndefined } from '../lib/tenantContext.js';
+import logger from '../lib/logger.js';
 
 /**
  * Baserepository configuration options
@@ -146,7 +146,7 @@ export abstract class BaseRepository<TEntity extends QueryResultRow> {
 
     const allColumns = [...columns, 'business_id'].filter((col) => col !== 'placeholders');
     const allValues = [...values, this.businessId];
-    const allPlaceholders = Array.from({ length: allValues.length }, (i) => `$${i + 1}`).join(', ');
+    const allPlaceholders = Array.from({ length: allValues.length }, (_: number, i: number) => `$${i + 1}`).join(', ');
 
     const text = `
       INSERT INTO ${this.tableName} (${allColumns.join(', ')})

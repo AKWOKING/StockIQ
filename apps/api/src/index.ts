@@ -2,8 +2,8 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import { env } from './lib/env';
-import logger from './lib/logger';
+import { env } from './lib/env.js';
+import logger from './lib/logger.js';
 import './lib/db'; // Initialize DB connection
 
 const app = express();

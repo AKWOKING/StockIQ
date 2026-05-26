@@ -8,29 +8,29 @@
  * valid tenant context are rejected with 403 Forbidden.
  */
 import { NextFunction, Request, Response } from 'express';
-import { runWithTenantContext } from '../lib/tenantContext';
-import pool from '../lib/db';
-import logger from '../lib/logger';
+import { runWithTenantContext } from '../lib/tenantContext.js';
+import pool from '../lib/db.js';
+import logger from '../lib/logger.js';
 
 /**
  * Extract business_code from request (URL param, query, or header)
  */
 function extractBusinessCode(req: Request): string | undefined {
   // Priority 1: URL parameter (e.g., /:businessCode/api/...)
-  if (req.params.businessCode) {
+  if (req.params.businessCode && typeof req.params.businessCode === 'string') {
     return req.params.businessCode;
   }
 
   // Priority 2: Query parameter (handle string[] case)
   const queryCode = req.query.businessCode || req.query.business_code;
   if (queryCode) {
-    return Array.isArray(queryCode) ? queryCode[0] : queryCode;
+    return Array.isArray(queryCode) ? (queryCode[0] as string) : (queryCode as string);
   }
 
   // Priority 3: Custom header
   const headerValue = req.headers['x-business-code'];
   if (headerValue) {
-    return Array.isArray(headerValue) ? headerValue[0] : headerValue;
+    return Array.isArray(headerValue) ? (headerValue[0] as string) : (headerValue as string);
   }
 
   return undefined;
