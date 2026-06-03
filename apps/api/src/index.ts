@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { env } from './lib/env.js';
 import logger from './lib/logger.js';
 import productRoutes from './routes/productRoutes.js';
+import inventoryRoutes from './routes/inventoryRoutes.js';
 import './lib/db'; // Initialize DB connection
 
 const app = express();
@@ -30,6 +31,9 @@ app.get('/health', (_req: Request, res: Response) => {
 
 // Product routes
 app.use('/api/products', productRoutes);
+
+// Inventory routes
+app.use('/api/inventory', inventoryRoutes);
 
 // Start Server
 app.listen(env.PORT, () => {
